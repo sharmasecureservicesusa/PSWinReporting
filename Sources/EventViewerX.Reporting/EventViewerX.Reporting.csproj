@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageVersion>5.1.0</PackageVersion>
+    <TargetFrameworks>net472;net10.0</TargetFrameworks>
+    <Description>Turn Windows events into reports: an HTML file that starts with what needs attention, an Excel workbook, CSV files or an email. Add-on for EventViewerX.</Description>
+    <AssemblyName>EventViewerX.Reporting</AssemblyName>
+    <AssemblyTitle>EventViewerX.Reporting</AssemblyTitle>
+    <VersionPrefix>5.1.0</VersionPrefix>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>eventlog;windows-events;report;html-report;excel;csv;email;active-directory;security;audit;eventviewerx</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://testimox.com/eventviewerx/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/EvotecIT/EventViewerX</RepositoryUrl>
+    <PackageReleaseNotes>https://github.com/EvotecIT/EventViewerX/blob/master/CHANGELOG.md</PackageReleaseNotes>
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Company>Evotec</Company>
+    <Authors>Przemyslaw Klys</Authors>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <HtmlForgeXVersion Condition="'$(HtmlForgeXVersion)' == ''">3.9.0</HtmlForgeXVersion>
+    <IsWindows>true</IsWindows>
+    <SupportedOSPlatform>windows</SupportedOSPlatform>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <IsAotCompatible>true</IsAotCompatible>
+    <ILLinkTreatWarningsAsErrors>true</ILLinkTreatWarningsAsErrors>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\EventViewerX\EventViewerX.csproj" />
+    <PackageReference Include="HtmlForgeX" Version="$(HtmlForgeXVersion)" />
+    <PackageReference Include="HtmlForgeX.Email" Version="$(HtmlForgeXVersion)" />
+    <PackageReference Include="OfficeIMO.Excel" Version="4.1.0" />
+    <PackageReference Include="OfficeIMO.Csv" Version="4.1.0" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>EventViewerX.Tests</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>evx</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.16" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="System" />
+    <Using Include="System.Collections.Generic" />
+    <Using Include="System.Diagnostics" />
+    <Using Include="System.IO" />
+    <Using Include="System.Linq" />
+    <Using Include="System.Text" />
+    <Using Include="System.Threading" />
+    <Using Include="System.Threading.Tasks" />
+  </ItemGroup>
+</Project>

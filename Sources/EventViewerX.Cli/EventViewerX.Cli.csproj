@@ -1,0 +1,74 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageVersion>5.1.0</PackageVersion>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>evx</AssemblyName>
+    <AssemblyTitle>EventViewerX CLI</AssemblyTitle>
+    <VersionPrefix>5.1.0</VersionPrefix>
+    <PackageId>EventViewerX.Cli</PackageId>
+    <Description>Windows event logs in the terminal: sign-ins, lockouts and Active Directory changes, a live dashboard, built-in and Sigma detections, HTML and Excel reports, and saved EVTX files on Windows, Linux and macOS.</Description>
+    <Company>Evotec</Company>
+    <Authors>Przemyslaw Klys</Authors>
+    <Copyright>Copyright (c) 2011-2026 Przemyslaw Klys @ Evotec. All rights reserved.</Copyright>
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>evx</ToolCommandName>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://testimox.com/eventviewerx/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/EvotecIT/EventViewerX</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>eventlog;windows-events;evtx;active-directory;security;audit;sigma;detection;dfir;wec;reporting;monitoring;cli;tool</PackageTags>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <PublishSingleFile>false</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <RuntimeFrameworkVersion Condition="'$(SelfContained)' == 'true'">10.0.16</RuntimeFrameworkVersion>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Commands are short-lived, so the runtime spends more on collecting profiles than it gets back from them. -->
+    <TieredPGO>false</TieredPGO>
+    <!-- Archives are built for one platform, so they can ship precompiled code. The .NET tool package runs everywhere. -->
+    <!-- A restore for one platform sets RuntimeIdentifiers and has to download the compiler already. -->
+    <PublishReadyToRun Condition="'$(RuntimeIdentifier)$(RuntimeIdentifiers)' != ''">true</PublishReadyToRun>
+    <!-- One image for everything would include the framework and all packages again. -->
+    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
+  </PropertyGroup>
+  <ItemGroup>
+    <!--
+      .NET takes this limit from the processor cache otherwise, so on a large processor it collects late and a command
+      that reads many events needs far more memory. This is the limit that it uses on a small one.
+    -->
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="6291456" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="" />
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>EventViewerX.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\EventViewerX\EventViewerX.csproj" />
+    <ProjectReference Include="..\EventViewerX.Reporting\EventViewerX.Reporting.csproj" />
+    <ProjectReference Include="..\EventViewerX.Storage\EventViewerX.Storage.csproj" />
+    <ProjectReference Include="..\EventViewerX.Detection\EventViewerX.Detection.csproj" />
+    <ProjectReference Include="..\EventViewerX.Evtx\EventViewerX.Evtx.csproj" />
+    <ProjectReference Include="..\EventViewerX.Presentation\EventViewerX.Presentation.csproj" />
+    <PackageReference Include="Mailozaurr" Version="4.0.0" />
+  </ItemGroup>
+  <!--
+    Precompiled code more than doubles an assembly. Only packages that most commands load are worth it, so the
+    others, mainly for reports and mail, are still compiled when they are used.
+  -->
+  <ItemGroup>
+    <PrecompiledPackageAssembly Include="OfficeIMO.Yaml.dll;System.Text.Json.dll" />
+  </ItemGroup>
+  <Target Name="ExcludePackagesFromReadyToRun" BeforeTargets="_PrepareForReadyToRunCompilation" Condition="'$(PublishReadyToRun)' == 'true'">
+    <ItemGroup>
+      <PublishReadyToRunExclude Include="@(RuntimeCopyLocalItems->'%(Filename)%(Extension)')" />
+      <PublishReadyToRunExclude Remove="@(PrecompiledPackageAssembly)" />
+    </ItemGroup>
+  </Target>
+</Project>

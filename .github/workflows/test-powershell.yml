@@ -1,0 +1,161 @@
+name: Test PowerShell Module
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+  workflow_dispatch:
+
+# Only newer commits to the same PR may replace a run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  BUILD_CONFIGURATION: 'Debug'
+
+jobs:
+  changes:
+    uses: ./.github/workflows/ci-changes.yml
+
+  refresh-psd1:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    name: 'Refresh PSD1'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # The module needs PowerShell 7.6 or later (.NET 10).
+      - name: Use PowerShell 7.6 when the runner has an older release
+        shell: pwsh
+        run: |
+          if ([Environment]::Version.Major -ge 10) { return }
+          $toolPath = Join-Path $env:RUNNER_TEMP "pwsh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          dotnet tool install PowerShell --tool-path $toolPath --version '7.6.*'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install PowerShell 7.6.' }
+          $toolPath | Out-File -LiteralPath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Setup PowerShell modules
+        run: |
+          Install-PSResource -Name PSPublishModule -Version '[3.0.188,)' -Repository PSGallery -TrustRepository -Reinstall -Scope CurrentUser -ErrorAction Stop
+        shell: pwsh
+
+      - name: Test release selection
+        run: |
+          .\Build\Test-ReleaseConfiguration.ps1
+          .\Build\Test-ReleasePlans.ps1
+        shell: pwsh
+
+      - name: Refresh module manifest
+        run: |
+          .\Build\Build-Module.ps1 -ConfigurationGateMode Manifest
+        shell: pwsh
+
+      - name: Upload refreshed manifest
+        uses: actions/upload-artifact@v7
+        with:
+          name: psd1
+          path: Module/PSEventViewer.psd1
+
+  test-windows-ps5:
+    needs: [changes, refresh-psd1]
+    if: needs.changes.outputs.build == 'true'
+    name: 'Windows PowerShell 5.1'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Download manifest
+        uses: actions/download-artifact@v8
+        with:
+          name: psd1
+          path: Module
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Install PowerShell modules
+        shell: pwsh
+        run: |
+          $moduleRoot = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'WindowsPowerShell/Modules'
+          New-Item -ItemType Directory -Path $moduleRoot -Force | Out-Null
+          Save-PSResource -Name Pester, PSSharedGoods, PSWriteColor -Path $moduleRoot `
+            -Repository PSGallery -TrustRepository -ErrorAction Stop
+
+      - name: Build .NET solution
+        run: |
+          dotnet restore Sources/EventViewerX.sln
+          dotnet build Sources/EventViewerX.sln --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore
+
+      - name: Run PowerShell tests
+        shell: powershell
+        run: .\Module\PSEventViewer.Tests.ps1
+
+  test-windows-ps7:
+    needs: [changes, refresh-psd1]
+    if: needs.changes.outputs.build == 'true'
+    name: 'Windows PowerShell 7'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Download manifest
+        uses: actions/download-artifact@v8
+        with:
+          name: psd1
+          path: Module
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # The module needs PowerShell 7.6 or later (.NET 10).
+      - name: Use PowerShell 7.6 when the runner has an older release
+        shell: pwsh
+        run: |
+          if ([Environment]::Version.Major -ge 10) { return }
+          $toolPath = Join-Path $env:RUNNER_TEMP "pwsh-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          dotnet tool install PowerShell --tool-path $toolPath --version '7.6.*'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not install PowerShell 7.6.' }
+          $toolPath | Out-File -LiteralPath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Install PowerShell modules
+        shell: pwsh
+        run: |
+          Write-Host "PowerShell Version: $($PSVersionTable.PSVersion)"
+          Install-PSResource -Name Pester, PSSharedGoods, PSWriteColor -Repository PSGallery `
+            -TrustRepository -Reinstall -Scope CurrentUser -ErrorAction Stop
+
+      - name: Build .NET solution
+        run: |
+          dotnet restore Sources/EventViewerX.sln
+          dotnet build Sources/EventViewerX.sln --configuration ${{ env.BUILD_CONFIGURATION }} --no-restore
+
+      - name: Run PowerShell tests
+        shell: pwsh
+        run: .\Module\PSEventViewer.Tests.ps1
+
+  result:
+    name: Test PowerShell Module result
+    needs: [changes, refresh-psd1, test-windows-ps5, test-windows-ps7]
+    if: always()
+    uses: ./.github/workflows/ci-result.yml
+    with:
+      results: ${{ toJSON(needs) }}

@@ -1,202 +1,265 @@
-﻿<p align="center">
-  <a href="https://www.powershellgallery.com/packages/PSWinReportingV2"><img src="https://img.shields.io/powershellgallery/v/PSWinReportingV2.svg"></a>
-  <a href="https://www.powershellgallery.com/packages/PSWinReportingV2"><img src="https://img.shields.io/powershellgallery/vpre/PSWinReportingV2.svg?label=powershell%20gallery%20preview&colorB=yellow"></a>
-  <a href="https://github.com/EvotecIT/PSWinReporting"><img src="https://img.shields.io/github/license/EvotecIT/PSWinReporting.svg"></a>
-</p>
+# EventViewerX and PSEventViewer
 
-<p align="center">
-  <a href="https://www.powershellgallery.com/packages/PSWinReportingV2"><img src="https://img.shields.io/powershellgallery/p/PSWinReportingV2.svg"></a>
-  <a href="https://github.com/EvotecIT/PSWinReporting"><img src="https://img.shields.io/github/languages/top/evotecit/PSWinReporting.svg"></a>
-  <a href="https://github.com/EvotecIT/PSWinReporting"><img src="https://img.shields.io/github/languages/code-size/evotecit/PSWinReporting.svg"></a>
-  <a href="https://www.powershellgallery.com/packages/PSWinReporting"><img src="https://img.shields.io/powershellgallery/dt/PSWinReporting.svg?label=downloads%20PSWinReporting"></a>
-  <a href="https://www.powershellgallery.com/packages/PSWinReportingV2"><img src="https://img.shields.io/powershellgallery/dt/PSWinReportingv2?label=downloads%20PSWinReportingV2"></a>
-</p>
+**Windows event logs you can actually use.** Ask a question such as "who was locked out, and from which computer?" and
+get an answer in the console, a report to send around, or typed objects to work with, from PowerShell, .NET or the
+command line.
 
-<p align="center">
-  <a href="https://twitter.com/PrzemyslawKlys"><img src="https://img.shields.io/twitter/follow/PrzemyslawKlys.svg?label=Twitter%20%40PrzemyslawKlys&style=social"></a>
-  <a href="https://evotec.xyz/hub"><img src="https://img.shields.io/badge/Blog-evotec.xyz-2A6496.svg"></a>
-  <a href="https://www.linkedin.com/in/pklys"><img src="https://img.shields.io/badge/LinkedIn-pklys-0077B5.svg?logo=LinkedIn"></a>
-</p>
+**[Website](https://testimox.com/eventviewerx/)** · [Install](#install) · [Console](#ask-a-question) · [HTML reports](#send-a-report) ·
+[Detections](#find-suspicious-activity) · [Live dashboard](#watch-it-live) · [.NET](#use-it-from-net) · [Documentation](#documentation)
 
-# PSWinReporting
+[![PowerShell Gallery](https://img.shields.io/powershellgallery/v/PSEventViewer.svg?label=PowerShell%20Gallery)](https://www.powershellgallery.com/packages/PSEventViewer)
+[![PowerShell Gallery downloads](https://img.shields.io/powershellgallery/dt/PSEventViewer.svg)](https://www.powershellgallery.com/packages/PSEventViewer)
+[![NuGet](https://img.shields.io/nuget/v/EventViewerX.svg?label=NuGet)](https://www.nuget.org/packages/EventViewerX)
+[![Test .NET](https://github.com/EvotecIT/EventViewerX/actions/workflows/test-dotnet.yml/badge.svg)](https://github.com/EvotecIT/EventViewerX/actions/workflows/test-dotnet.yml)
+[![Test PowerShell](https://github.com/EvotecIT/EventViewerX/actions/workflows/test-powershell.yml/badge.svg)](https://github.com/EvotecIT/EventViewerX/actions/workflows/test-powershell.yml)
+[![License](https://img.shields.io/github/license/EvotecIT/EventViewerX.svg)](LICENSE)
 
-**PSWinReporting** is a little PowerShell module that solves the problem of monitoring and reading **Windows Events**. It allows you to set up monitoring of **Domain Controllers** (and from **2.X** any other servers) for events that happen on them. By default, it comes with **built-in Active Directory** events supports, but since **2.0** you can configure it to monitor anything. You can set up reporting on any types of events and have emails delivered with a summary of hourly, daily, weekly, monthly, or quarterly changes. It also supports sending notifications to Microsoft Teams, Slack, and Discord. Make sure to go thru related articles as they have all the KNOW HOW which is quite useful if you want to get everything from this module.
+![Live dashboard that fills with failed sign-ins, lockouts and group changes on a domain controller](Docs/Images/live-dashboard.gif)
 
-The full project description is available on my website - [Full project description](https://evotec.xyz/hub/scripts/pswinreporting-powershell-module/).
+| In the console | As an HTML report |
+| --- | --- |
+| [![Password spraying and other findings in the console](Docs/Images/detections.png)](#find-suspicious-activity) | [![HTML report that starts with what needs attention](Docs/Images/html-report.png)](#send-a-report) |
 
-Currently, there are 2 branches of PSWinReporting.
+- **Answers instead of event IDs.** More than 170 built-in event types turn raw events into records with an account, an
+  address, a reason and a computer: sign-ins, lockouts, group and policy changes, Kerberos, NTLM, replication, DNS,
+  certificates, SQL Server, Hyper-V, failover clusters, crashes, updates and more.
+- **Fast.** Filters run inside Windows, messages are formatted on several threads, and you choose how much of each event
+  to read. See [the measurements](#performance).
+- **Local, remote, collected or saved.** The same commands read live logs, many servers at once, Windows Event Forwarding
+  collectors and `.evtx` files. Saved files can also be read on Linux and macOS.
+- **Nothing else to install.** No agent, no server, no database and no outside log parser. EventViewerX uses the Windows
+  event log interface directly, and has its own reader for `.evtx` files on other systems.
+- **Your own events, without a compiler.** Describe named, typed fields in PowerShell and get a real Windows event
+  provider. [See how](#write-your-own-events).
+- **Reports people read.** One command creates an HTML report, an Excel workbook, CSV or an email.
+- **Detections included.** 63 built-in rules, such as password spraying, and support for Sigma rules, mapped to MITRE ATT&CK.
+- **Free and open source**, under the MIT license.
 
-- [x] Legacy branch - available in PS Gallery as [PSWinReporting](https://www.powershellgallery.com/packages/PSWinReporting/) - `Install-Module -Name 'PSWinReporting' -Force`
-- [x] Master branch - available in PS Gallery as [PSWinReportingV2](https://www.powershellgallery.com/packages/PSWinReportingV2/) - `Install-Module -Name 'PSWinReportingV2' -Force`
+## Install
 
-I've decided that both PowerShell modules can coexist together, especially for scenarios for people who want to switch, but don't want to do it right away. This way, you can keep using old version as is, and slowly fix your other stuff, or use new `Find-Events` command. I've slightly renamed the commands for V2 release.
+```powershell
+Install-Module PSEventViewer -Scope CurrentUser
+```
 
-## PSWinReportingV2 - Master Edition
+| You want | Get |
+| --- | --- |
+| PowerShell commands | [`PSEventViewer`](https://www.powershellgallery.com/packages/PSEventViewer) for Windows PowerShell 5.1 (64-bit) and PowerShell 7.6 or later |
+| A command line tool without PowerShell | `evx` for Windows, Linux and macOS: `dotnet tool install -g EventViewerX.Cli` with the .NET 10 SDK, or a ZIP from the [releases page](https://github.com/EvotecIT/EventViewerX/releases) |
+| A .NET library | [`EventViewerX`](https://www.nuget.org/packages/EventViewerX) and its [add-on packages](#use-it-from-net) for .NET 10 and .NET Framework 4.7.2 |
 
-Master edition is a complete rewrite and a new beginning. It provides the same functionality as **Legacy 1.X** version and then some more.
+## Ask a question
 
-- [x] Ability to translate report and have it suite your needs
-- [x] Ability to completely modify events monitoring
-- [x] Ability to monitor any servers, for any events using simple to use schema
-- [x] Ability to target multiple servers, computers or files at the same time
+Every picture on this page shows invented accounts, computers and addresses.
 
-### Changelog
+The Security log needs an elevated session or membership in Event Log Readers. An empty result can also mean that
+auditing is off: `Test-EVXReadiness -Type ADUserLockouts` checks that.
 
-- 2.0.21 - Unreleased
-  - Changed Dynamic Parameters to ArgumentCompleter
-  - Fixed issue with Dates not being used in `Start-WinReporting`
+```powershell
+# Who failed to sign in, why, and from where?
+Get-EVXEvent -Type ADUserLogonFailed -MachineName DC01, DC02 -TimePeriod Last24Hours
+```
 
-- 2.0.20 - 30.01.2020
-  - Fix for executing Discord/Slack or Teams if it's not in use during Trigger
+![Failed sign-ins as a summary: activity over time, the most frequent accounts and addresses, and the newest events](Docs/Images/failed-sign-ins.png)
 
-- 2.0.19 - 28.01.2020
-  - Fix for DatesRanges using cached values
-  - Fix for Ldap* reports always running even when not requested
+```powershell
+# Who changed group members?
+Get-EVXEvent -Type ADGroupMembershipChange -MachineName DC01 -TimePeriod Last7Days
+```
 
-- 2.0.18 - 20.01.2020
-  - Fix for detecting forest/domains
+![Group changes with the group, the member, the action and who did it](Docs/Images/group-changes.png)
 
-- 2.0.17 - 19.01.2020
-  - Added LdapBindingsDetails
-  - Added LdapBindingsSummary
+In a script or a pipeline you get normal objects, so everything you know about PowerShell works:
 
-- 2.0.16 - 12.01.2020
-  - Fix for typos
+```powershell
+Get-EVXEvent -Type ADUserLogonFailed -MachineName DC01 -TimePeriod Last24Hours |
+    Group-Object IpAddress -NoElement | Sort-Object Count -Descending
 
-- 2.0.15 - 11.01.2020
-  - Simplified, enhanced `New-WinSubscriptionTemplates` (see examples)
-  - Some engine fixes
+# Who keeps getting locked out, and which computer causes it?
+Get-EVXEvent -Type ADUserLockouts -MachineName DC01 -TimePeriod Last7Days |
+    Select-Object When, UserAffected, CallerComputerName
 
-- 2.0.14 - 11.09.2019
-  - Fixed New-WinSubscriptionTemplates
+# Why did the server restart, and who asked for it?
+Get-EVXEvent -Preset RestartHistory -MachineName SRV01 -TimePeriod Last7Days
 
-- 2.0.13 - 30.08.2019
-  - Find-Events
-    - Fix for Target not having anything to run
-    - Fix for Files being passed even thou - not existing
-    - Fix for Reports variable not being available during non-standard runs
-  - Removed definitions
-    - [x] ADEventsReboots
-  - Added definitions
-    - [x] OSStartupShutdownCrash
-    - [x] OSCrash
-    - [x] NetworkAccessAuthenticationPolicy
-  - Changed .psd1 required modules to have specific required version. Less likely things will be broken during update of other modules.
-  - Fixes for Reporting based on ForwardedEvents
+# Any log, any event ID, any saved file.
+Get-EVXEvent -LogName System -EventId 41, 6008 -MaxEvents 20
+Get-EVXEvent -Path .\Security.evtx -EventId 4624, 4625 -MaxEvents 100
+```
 
-- 2.0.12 - 09.07.2019
-  - Small fixes
+Two defaults differ from `Get-WinEvent`. A plain query returns the message but not the fields, which is faster: add
+`-ReadMode Full` when a script uses `Data` or `Properties`. Event types always read their fields. And messages are in English
+when Windows has them, whatever language you use: `-MessageCulture de-DE` changes that.
 
-- 2.0.11 - 15.06..2019
-  - Find-Events
-    - Fix for Group Policy Events
-    - Fix for Subevents within Events overwriting values
-    - Fix for output when using Definitions/Times/Servers (1 definition returns an Array, 2 or more returns hashtable of Arrays)
-- 2.0.10 - 06.05.2019
-  - Fixes for reporting
-  - Adding subscriptions
+`Get-EVXEvent` also accepts the `-FilterHashtable`, `-FilterXPath` and `-FilterXml` queries that you use with
+`Get-WinEvent`. `evx types` lists every event type, and the [PowerShell guide](Docs/PowerShell-Guide.md) has examples for each task.
 
-At this moment there is no documentation for PSWinReportingV2 except for those articles below. Feel free to explore Examples if you're eager to try the new version — otherwise fallback to PSWinReporting **Legacy Edition**.
+## Send a report
 
-- [x] [Find-Events - The only PowerShell Command you will ever need to find out who did what in Active Directory](https://evotec.xyz/the-only-powershell-command-you-will-ever-need-to-find-out-who-did-what-in-active-directory/)
+```powershell
+Get-EVXEvent -Preset AccountLockouts -MachineName DC01, DC02 -TimePeriod Last24Hours |
+    Show-EVXEvent -HtmlPath .\Lockouts.html -ExcelPath .\Lockouts.xlsx
+```
 
-### Built-in Active Directory Reports
+The report is one file that you can open or send without anything else. It starts with what needs attention and groups
+repeated events into problems.
 
-PSWinReporting comes with predefined, built-in reports. Those are for `Find-Events`. Those also come defined in example configuration script which you can use straight away after verifying everything is as per your requirement.
+![First page of the HTML report: the numbers, when it happened and what to look at first](Docs/Images/html-report.png)
 
-- [x] ADComputerChangesDetailed
-- [x] ADComputerCreatedChanged
-- [x] ADComputerDeleted
-- [x] ADGroupChanges
-- [x] ADGroupChangesDetailed
-- [x] ADGroupCreateDelete
-- [x] ADGroupEnumeration
-- [x] ADGroupMembershipChanges
-- [x] ADGroupPolicyChanges
-- [x] ADLogsClearedOther
-- [x] ADLogsClearedSecurity
-- [x] ADUserChanges
-- [x] ADUserChangesDetailed
-- [x] ADUserLockouts
-- [x] ADUserLogon
-- [x] ADUserLogonKerberos
-- [x] ADUserStatus
-- [x] ADUserUnlocked
-- [X] ADOrganizationalUnitChangesDetailed (added in 2.0.10)
-- [x] OSStartupShutdownCrash (added in 2.0.12) - covers startup, shutdown and crashes - probably needs some work on the engine later on to allow field merging
-- [x] OSCrash (added in 2.0.12) - covers system crashes
-- [x] NetworkAccessAuthenticationPolicy (added in 2.0.12) - covers authorizations approved/denied for WIFI and ETHERNET
+Each problem says why it matters, what probably caused it and what to do, with the evidence below.
 
-### Built-in Reporting Times
+![A problem in the report: one address failed to sign in to 16 accounts, with the likely cause, the next steps and the accounts](Docs/Images/html-problem.png)
 
-PSWinReporting comes with predefined report times. This means you can use **True/False** to enable/disable period. In case of `Find-Events`, you can use defined times (checked only) from **DatesRange** parameter.
+There are pages for lockouts, sign-ins and other subjects when the events contain them:
 
-- [ ] CurrentDay
-- [ ] CurrentDayMinusDayX
-- [ ] CurrentDayMinuxDaysX
-- [x] CurrentHour
-- [x] CurrentMonth
-- [x] CurrentQuarter
-- [ ] CustomDate
-- [x] Everything
-- [x] Last14days
-- [x] Last3days
-- [x] Last7days
-- [ ] OnDay
-- [x] PastDay
-- [x] PastHour
-- [x] PastMonth
-- [x] PastQuarter
+| Lockouts | Sign-ins |
+| --- | --- |
+| [![Locked accounts and the computers that caused it](Docs/Images/html-lockouts.png)](Docs/Images/html-lockouts.png) | [![Refused sign-ins by reason, account and address](Docs/Images/html-sign-ins.png)](Docs/Images/html-sign-ins.png) |
 
-Of course, you can also define **DateFrom**, **DateTo** parameters for custom use when using `Find-Events` command.
+The report also has search, filters, a light and a dark theme and a print layout. `-EmailPackage` returns the same result
+as a ready email.
 
-## PSWinReporting - Legacy Edition
+## Find suspicious activity
 
-***Legacy edition*** will continue it's life as ***1.X.X***. If you want to keep on using it, feel free, but it's highly encouraged to use ***2.x.x*** when it's fully functional with all features. Code is available as [Legacy Branch](https://github.com/EvotecIT/PSWinReporting/tree/Legacy). Following links can help in understanding how it works and how to set it up:
+```powershell
+evx detect --log Security --machine DC01 --since 1d
 
-- [Review of features coming in 2.0 along with some features description for the current version](https://evotec.xyz/pswinreporting-1-8-split-of-branches-legacy-vs-new-hope/) - Overview of configuration and features.
-- [Review of new features in PSWinReporting 1.7](https://evotec.xyz/pswinreporting-forwarders-microsoft-teams-slack-microsoft-sql-and-more/) - Lots of changes, review required. Microsoft Teams, Slack, SQL and forwarders support
-- [Review of new features in PSWinReporting 1.0](https://evotec.xyz/pswinreporting-1-0-is-out/) - Lots of changes, review required.
-- [Last version of Get-EventsLibrary.ps1](https://evotec.xyz/get-eventslibrary-ps1-monitoring-events-powershell/) - This is the actual code base for the old version. Just in caseâ€¦
-- [Blog post about version 0.8](https://evotec.xyz/whats-new-event-monitoring-0-8/) - Updates from feedback. Last version before the name change.
-- [Blog post about version 0.7](https://evotec.xyz/whats-new-event-monitoring-v0-7/) - Updates from feedback.
-- [Blog post about version 0.6](https://evotec.xyz/whats-new-event-monitoring-v0-6/) - Updates from feedback.
-- [Blog post about initial version and the differences in monitoring approach](https://evotec.xyz/monitoring-active-directory-changes-on-users-and-groups-with-powershell/)
+# The same rules in PowerShell, together with your own Sigma rules.
+$rules = Import-EVXSigmaRule -Path .\Rules\*.yml
+Get-EVXEvent -LogName Security -MachineName DC01 -TimePeriod Last24Hours -ReadMode StructuredDataAndMessage |
+    Invoke-EVXDetection -Rule $rules -IncludeBuiltIn
+```
 
-Following AD Events are supported:
+![Detection findings with severity, accounts, times and ATT&CK techniques, and what could not be checked](Docs/Images/detections.png)
 
-- [x] Group create, delete, modify (Who / When / What)
-- [x] Group membership changes (Who / When / What)
-- [x] User changes (Who / When / What)
-- [x] User created / deleted (Who / When)
-- [x] User password changes (Who / When)
-- [x] User lockouts (Who / When / Where)
-- [x] Computer Created / Modified (Who / When / Where)
-- [x] Computer Deleted (Who / When / Where)
-- [x] Event Log Backup (Who / When)
-- [x] Event Log Clear (Who / When)
+Add `--browse` to search all findings and read the evidence of each one in the terminal:
 
-Features:
+![Full-screen list of findings with the details and events of a password spray](Docs/Images/findings-browser.png)
 
-- [x] Support for Event Forwarding - monitoring one event log instead of scanning all domain controllers
-- [x] Support for Microsoft Teams - Sending events as they happen to Microsoft Teams (only supported when forwarders are in use)
-- [x] Support for Slack - Sending events as they happen to Slack (only supported when forwarders are in use)
-- [x] Support for Microsoft SQL - Sending events directly to SQL (some people prefer it that way)
-- [x] Support for backing up old archived logs (moves logs from Domain Controllers into chosen place)
-- [x] Support for re-scanning logs from files - a way to recheck your logs for missing information
+A result also says what it could **not** check, such as a log that wasn't read, so an empty list never looks safer than
+it is.
 
-### Example - Script running
+## Watch it live
 
-![image](https://evotec.xyz/wp-content/uploads/2018/06/2018-06-10_11-20-08.gif.pagespeed.ce.xrLSOGTIkk.gif)
+```powershell
+Watch-EVXEvent -Type ADUserLockouts, ADUserLogonFailed, ADGroupMembershipChange -MachineName DC01, DC02
+```
 
-### Example - Email Report
+This opens the dashboard at the top of this page and keeps it up to date until you press Ctrl+C. `Watch-EVXEvent` takes the
+logs, event types and filters of `Get-EVXEvent`, but no saved files and no end time. In a pipeline it returns the events one by one, as they happen:
 
-![image](https://evotec.xyz/wp-content/uploads/2018/06/PSWinReporting1.0-Example1.png)
+```powershell
+Watch-EVXEvent -Type ADUserLockouts -MachineName DC01 | ForEach-Object { "$($_.UserAffected) was locked out" }
+```
 
-### Example - Microsoft Teams
+`evx watch` shows the same dashboard without PowerShell, and can also send mail and write files. `Start-EVXWatcher` runs
+your script block in the background. To send events to Splunk, Microsoft Sentinel or syslog, use
+[`evx forward`](Docs/Forwarding.md).
 
-![image](https://evotec.xyz/wp-content/uploads/2018/09/img_5b9e830101081.png)
+## Write your own events
 
-### Example - Slack
+Most scripts write one line of text to the Application log, and somebody later takes it apart again. With your own provider
+an event has named, typed fields that can be filtered, collected and reported like those of Windows.
 
-![image](https://evotec.xyz/wp-content/uploads/2018/09/img_5b9e7041638f5.png)
+That normally takes the Windows SDK, its message compiler and a resource DLL. EventViewerX writes these files itself, so no
+computer needs the SDK, a compiler or generated code, not even the one that builds the package:
+
+```powershell
+$provider = @{
+    ProviderName = 'Contoso.Scanner'
+    ProviderGuid = '7a87f315-4b5e-40a2-b748-b0cdd8adab41'
+    Version      = '1.0.0'
+    Events       = @{
+        Name    = 'ScanCompleted'
+        Id      = 1000
+        Message = 'Scan of {ComputerName} found {FindingCount} issues.'
+        Fields  = [ordered] @{ ComputerName = 'String'; FindingCount = 'UInt32' }
+    }
+}
+New-EVXProviderPackage -Definition $provider -OutputPath .\Contoso.Scanner.evxprovider
+
+# Once on every computer that writes these events, as an administrator.
+Install-EVXProviderPackage -Path .\Contoso.Scanner.evxprovider
+
+Write-EVXEvent -ProviderName Contoso.Scanner -EventName ScanCompleted -Data @{ ComputerName = 'SRV01'; FindingCount = 3 }
+```
+
+For a few plain messages, `Write-EVXEvent -LogName Application` is simpler and needs no package.
+[Custom providers](Docs/Custom-Providers.md) covers signing, languages, upgrades and reading the events on other computers.
+
+## And also
+
+| | |
+| --- | --- |
+| **Define your own event types** | One [definition file](Docs/Event-Definitions.md) works in queries, reports, watchers and collectors. |
+| **Manage logs and collectors** | Log size, retention and access, event sources, and [Windows Event Forwarding](Docs/PowerShell-Guide.md#windows-event-collector) in one command. |
+| **Export large logs** | CSV, JSON lines, XML or `.evtx`, written directly to disk. |
+| **Keep a history** | Optional local SQLite history for trends and long periods. |
+| **Recover scripts** | Rebuild PowerShell scripts from script block logging. |
+| **Investigate** | Repeatable [investigations](Docs/Investigations.md) with evidence bundles and checksums. |
+
+## Use it from .NET
+
+```csharp
+using EventViewerX;
+
+var query = new EventTypeQuery(new[] { EventType.ADUserLogonFailed, EventType.ADUserLockouts }) {
+    MachineNames = new string?[] { "DC01", "DC02" },
+    TimePeriod = TimePeriod.Last24Hours
+};
+
+await foreach (EventTypeRecord item in EventTypeEngine.ReadAsync(query)) {
+    Console.WriteLine($"{item.TimeCreated:u} {item.TypeName} {item.MachineName}");
+}
+```
+
+| Package | What it adds |
+| --- | --- |
+| [`EventViewerX`](https://www.nuget.org/packages/EventViewerX) | Reading, filtering, typed events, watching, exporting, writing, administration and detection rules |
+| [`EventViewerX.Reporting`](https://www.nuget.org/packages/EventViewerX.Reporting) | HTML, Excel, CSV and email reports |
+| [`EventViewerX.Detection`](https://www.nuget.org/packages/EventViewerX.Detection) | Sigma rules |
+| [`EventViewerX.Evtx`](https://www.nuget.org/packages/EventViewerX.Evtx) | `.evtx` files on Linux, macOS and Windows, also damaged ones |
+| [`EventViewerX.Storage`](https://www.nuget.org/packages/EventViewerX.Storage) | Local event history in SQLite |
+
+The .NET 10 versions support trimming and [Native AOT](Docs/Feature-Guide.md#native-aot). There, `EventViewerX` needs only one other package: DnsClientX, from the same team.
+
+## Performance
+
+Time to read 100,000 events from a saved Security log with PowerShell 7:
+
+| What is read | `Get-EVXEvent` | `Get-WinEvent` | Faster |
+| --- | ---: | ---: | ---: |
+| System fields (ID, time, provider, computer) | 1.8 s | 19.5 s | 10.9x |
+| Event fields and message | 14.4 s | 48.7 s | 3.4x |
+| Everything, including XML | 14.6 s | 48.6 s | 3.3x |
+
+The numbers were measured on a PC with 32 logical processors, and every run has to return the same events in the same
+order. [All measurements](Docs/Performance.md) also cover .NET, remote computers, startup time and reports, and the
+[benchmark suite](Benchmarks/EventLogParsing/README.md) runs on your own logs.
+
+## Documentation
+
+The [website](https://testimox.com/eventviewerx/) gives an overview. Everything else is here:
+
+| Start here | |
+| --- | --- |
+| [First run and scheduled report](Docs/First-Run.md) | From nothing to a report every morning |
+| [Onboarding](Docs/Onboarding.md) | Audit policy, permissions, firewall and collectors |
+| [PowerShell guide](Docs/PowerShell-Guide.md) | Every task with examples |
+| [.NET guide](Docs/EventViewerX-Guide.md) | The library |
+| [Feature guide](Docs/Feature-Guide.md) | Every feature in detail, including read modes and the comparison with `Get-WinEvent` |
+| [Command reference](Module/Docs/README.md) | All 64 commands |
+| [Investigation workflows](Docs/Investigation-Workflows.md) | Lockouts, authentication, Group Policy and collector health |
+| [Troubleshooting](Docs/Troubleshooting.md) | Permissions, remote access, missing messages and speed |
+
+| Going further | |
+| --- | --- |
+| [Servers and their roles](Docs/Server-Roles.md) | Restarts, NTLM, directory health, certification authorities, SQL Server, Hyper-V and clusters |
+| [Detection packs](Docs/Operational-Packs.md), [Sigma support](Docs/Sigma-Compatibility.md) | What the rules cover and how to tune them |
+| [Captured endpoint investigations](Docs/Endpoint-Investigations.md), [workstation health](Docs/WorkstationHealth.md) | Client computers |
+| [Evidence exports and privacy](Docs/Evidence-Exports.md), [security boundaries](Docs/Security.md) | Before you share a report |
+| [Performance gates](Docs/Performance-Gates.md), [event query benchmarks](Benchmarks/EventLogParsing/README.md), [history benchmarks](Benchmarks/EventStore/README.md) | How we measure |
+| [Migrating to 4.0](Docs/Migration-4.0.md), [legacy report API](Docs/Legacy-Reports-Inventory.md) | Coming from an older version |
+| [Roadmap](Docs/Roadmap.md), [changelog](CHANGELOG.md), [development](Docs/Development.md) | The project |
+
+PSWinReporting and PSWinReportingV2 became part of this project. Their last versions remain available; see
+[the project history](Docs/Project-History.md).

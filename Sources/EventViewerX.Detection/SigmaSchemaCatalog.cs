@@ -1,0 +1,71 @@
+using OfficeIMO.Json;
+using OfficeIMO.Yaml;
+
+namespace EventViewerX.Sigma;
+
+/// <summary>Bundled JSON Schema contracts for the losslessly supported Sigma 2.1 profile.</summary>
+public static class SigmaSchemaCatalog {
+    /// <summary>Upstream Sigma specification version implemented by this adapter.</summary>
+    public const string SupportedSpecificationVersion = "2.1.0";
+
+    private const string DetectionSchemaResource = "EventViewerX.Detection.Schemas.sigma-detection-rule-2.1.0.json";
+    private const string CorrelationSchemaResource = "EventViewerX.Detection.Schemas.sigma-correlation-rule-2.1.0.json";
+    private static readonly string DetectionSchemaJson = ReadSchema(DetectionSchemaResource);
+    private static readonly string CorrelationSchemaJson = ReadSchema(CorrelationSchemaResource);
+    private static readonly JsonSchema DetectionSchema = JsonSchema.Parse(DetectionSchemaJson);
+    private static readonly JsonSchema CorrelationSchema = JsonSchema.Parse(CorrelationSchemaJson);
+
+    /// <summary>Returns the bundled detection or correlation JSON Schema.</summary>
+    public static string GetSchema(bool correlation) => correlation ? CorrelationSchemaJson : DetectionSchemaJson;
+
+    internal static bool Validate(YamlMapping root, bool correlation) =>
+        (correlation ? CorrelationSchema : DetectionSchema).IsValid(ConvertNode(root));
+
+    private static string ReadSchema(string resourceName) {
+        using Stream stream = typeof(SigmaSchemaCatalog).Assembly.GetManifestResourceStream(resourceName)
+            ?? throw new InvalidOperationException($"The bundled Sigma schema resource '{resourceName}' is missing.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    private static JsonData ConvertNode(YamlNode source) {
+        YamlNode node = SigmaYaml.Resolve(source);
+        if (node is YamlMapping mapping) {
+            var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var properties = new List<KeyValuePair<string, JsonData>>(mapping.Count);
+            foreach (YamlMappingEntry item in mapping) {
+                if (SigmaYaml.Resolve(item.Key) is not YamlScalar scalarKey || string.IsNullOrWhiteSpace(scalarKey.AsString())) {
+                    throw new InvalidDataException("YAML mapping keys must be non-empty scalar strings.");
+                }
+                string key = scalarKey.AsString();
+                if (!keys.Add(key)) {
+                    throw new InvalidDataException(
+                        $"YAML mapping key '{key}' is duplicated when compared case-insensitively.");
+                }
+                properties.Add(new KeyValuePair<string, JsonData>(key, ConvertNode(item.Value)));
+            }
+            return JsonData.CreateObject(properties);
+        }
+        if (node is YamlSequence sequence) {
+            return JsonData.CreateArray(sequence.Select(ConvertNode));
+        }
+        if (node is not YamlScalar scalar) {
+            return JsonData.CreateNull();
+        }
+        string value = scalar.AsString();
+        if (scalar.Style != YamlStyle.Plain) {
+            return JsonData.CreateString(value);
+        }
+        if (string.Equals(value, "null", StringComparison.OrdinalIgnoreCase) || value == "~") {
+            return JsonData.CreateNull();
+        }
+        if (bool.TryParse(value, out bool boolean)) {
+            return JsonData.CreateBoolean(boolean);
+        }
+        if (long.TryParse(value, System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out long integer)) {
+            return JsonData.CreateNumber(integer);
+        }
+        return JsonData.CreateString(value);
+    }
+}

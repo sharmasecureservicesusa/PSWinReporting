@@ -1,0 +1,10 @@
+{
+  "$schema": "https://raw.githubusercontent.com/EvotecIT/PSPublishModule/main/Schemas/powerforge.release-validation.schema.json",
+  "SchemaVersion": 1,
+  "ProjectRoot": "..",
+  "CliArtifacts": {
+    "ManifestPath": "{ReleaseManifestPath}",
+    "PublishConfigPath": "Build/release.json",
+    "Target": "EventViewerX.Cli"
+  }
+}

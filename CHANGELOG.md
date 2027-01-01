@@ -1,0 +1,362 @@
+# Changelog
+
+## 5.1.1
+
+- `NetworkSecurity`, `InfrastructureHealth` and `EntraConnectHealth` can be queried. Before, they failed because each included a type that Windows records no event for.
+- Event types and your own definitions that read several logs no longer stop when one of them is missing on this computer or can't be read. The error names that log, and you get the events of the others. A server that can't be reached now counts as unread for each of its logs in a report, and `Get-EVXEvent` shows one error for it.
+- Every event type says in one sentence what it shows, with the names people know: Hyper-V, SQL, LAPS, Entra Connect. The categories are smaller, such as Sign-in, Certificate Services and SQL Server.
+- A report of detections shows the number of findings once.
+- `evx.exe` in the Windows downloads is signed.
+- `Get-EVXEvent` warns when the portable reader is used with `-MessageRegex` but without `-MessageFile`. Before, it silently found nothing.
+- When Windows denies access to a log, the error says which rights are needed. Writing to a provider whose package isn't installed says how to install it.
+- The help and guides say what was missing or wrong: that messages are gone after a provider is uninstalled unless they were exported, that a plain query has no fields, which language is used, and that setting up event forwarding restarts Windows Remote Management.
+- `Get-EVXEvent` and `Watch-EVXEvent` refuse typed events with `-ReadMode Message` or `Metadata`, as `evx` does. Without their fields a filter such as `-Where` could return events that don't match. `Start-EVXWatcher` and the library do the same.
+- `Get-EVXEvent -Preset` with a checkpoint keeps a position for each log it reads. Before, all logs shared one, so events could be missed. A checkpoint that a preset saved earlier starts once more from the oldest event.
+- Checkpoints of `ForwardedEvents` follow the order in which events arrived. Before, they followed the record IDs of the source computers, so events of a computer with lower IDs were missed. The first run with an existing checkpoint can return events once more.
+- `Get-EVXEvent -ProviderName` with `-ContinueOnError` returns the events of the other computers when one can't be read.
+- `Get-EVXEvent -ContextStorePath` refuses `-PortableEvtx`, `-PortableEvtxExecutable`, `-ExpandData` and other read modes, which it ignored before, and warns when `-MaxEventsScanned` ended the search. `evx --context-store` refuses the portable reader too.
+- When one of several saved files is damaged, a report marks only that file as incomplete. In the library, `SavedEventReadDiagnostic.Path` names it.
+- The portable reader keeps to `MaxEvents` when it is used directly with `Oldest`, and `MaxEventsScanned` limits what it keeps in memory for typed events.
+- The packages for event logs and directory services are gone. EventViewerX calls Windows itself, so on .NET 10 the library needs only DnsClientX, from the same team. On .NET Framework the package for access control is gone too, because Windows already has that code.
+- In the library, `EventBookmark`, `EventLogSession`, `EventLogMode`, `EventLogIsolation`, `OverflowAction`, `EventLogEntryType`, `EventLogException` and `EventLogNotFoundException` are now types of `EventViewerX`, with the same names and values. Rebuild programs that use them, and remove the `System.Diagnostics` or `System.Diagnostics.Eventing.Reader` name where the compiler finds two. `EventObject` can no longer be created from an `EventRecord` of .NET: fill a `SavedEventRecord` and call `ToEventObject`. `EventLogDetails` only comes from `EventLogCatalog`, and `EventLogSessionManager.OpenSessionResult` opens a session.
+- Scripts that use the .NET names of these types, such as `[System.Diagnostics.Eventing.Reader.EventLogNotFoundException]` in `catch`, need the `EventViewerX` ones. Text values such as `-Mode Circular` work as before.
+- Provider names and descriptions can be read in another language. When a provider doesn't have that language, its texts come in the one Windows chooses. The names no longer end with an invisible null character.
+- A computer list from Active Directory with a wrong password says that a domain controller refused the account, and names it.
+- `evx measure` counts events while it reads them instead of keeping them all, and leaves out the messages of plain events when nothing asks for them.
+- Messages of your own provider show a value correctly when a digit or `!` follows it, such as `{Name}!`. Build and install the package again to get this.
+- A new package version can't move an existing channel, because Windows would show older events in the wrong log. Add new channels at the end.
+- Building a package refuses what Windows can't write or show: fields that need more than 65,448 bytes, a length or count that names an array, a length for a `Sid`, a message with more than 99 fields or 32,761 characters, and two languages with the same Windows number. Packages that already exist stay usable and can be upgraded.
+- `Get-EVXEvent` and `Show-EVXEvent` warn when `-MaxEventsScanned` ended the search, and `EventQueryExecutionInfo.ScanLimitReached` says so.
+- A report of events from the pipeline says that it doesn't know whether their logs were read completely. Before, it said that nothing was left out.
+- When one of several logs or files can't be read, `Get-EVXEvent` reports an error for it and reads the others. `-ErrorAction Stop` still stops.
+- `Get-EVXEvent`, `Watch-EVXEvent` and `Export-EVXEvent` accept `-ProviderName` together with `-LogName`.
+- Values such as `C:\Windows` or `http://` no longer add made-up fields to the event data. A line needs the form `Name: value`.
+- The portable reader returns the binary value of an event only as `Binary`.
+- A saved file that Windows can't open also names the portable reader, and an existing output file has the error `EVXResourceExists`.
+- The HTML report is more careful: a clock that was set back no longer ends a replication outage, an old restart request no longer explains a later crash, a failed sign-in without an account is no longer blamed on the caller, and a change of the recovery password without a recorded result says so. Event forwarding that could not read some logs counts as a problem.
+- `evx detect` needs about half the memory for events that its built-in rules use: 733 MB instead of 1,468 MB for 80,000 sign-ins, with the same findings. `Get-EVXLog` uses about a quarter less processor time to list all logs, and replication outages with many restarts no longer take ever longer.
+- Lists in a narrow console keep the message. A color in the breakdowns needs at least half of the events, so one error no longer colors a thousand. `evx query --browse` shows levels in color, works from 40 columns, and uses much less processor time with long events.
+- `Get-EVXEvent -ProviderName` works again for providers that also have analytic or debug logs, such as Task Scheduler. Before, it could return nothing, because Windows reads those logs only from the oldest event. With `-Oldest` they are included.
+- An analytic or debug log among several logs is reported with an error that names the `Oldest` option, and the other logs are read. Before, one of them ended the read of all.
+- The portable reader compares stored numbers as Windows does, so `16`, `'16'` and `'0x10'` find the same value, also with `>` and `<`.
+- The portable reader no longer takes names and texts from the unused end of a block in a saved file.
+- Saved message files keep the texts of events that share a number and version, such as those of the software protection service. Before, one text was shown for all of them. Save the texts again to get the others.
+- NAS port types 23 to 36 have their registered names, so 25 is `IAPP` and 26 is `FTTP`. `WirelessCDPD` and `WirelessIDEN` are obsolete, because no number has these names.
+- A Kerberos ticket renewal (4770) with the usual options no longer counts as `UnusualTicketOptions`, and `PreAuthType` reads values such as `0x10`.
+- `ADGroupPolicyChanges` no longer includes changes of containers that don't belong to a policy, and `ADUserRightsAssignment` lists each user right on its own.
+- `OSCrash` reads the time of a crash on another computer from its UTC value. Without one, `ActionTimestampUtc` is empty instead of a time in the wrong time zone, and `When` is the time of the event. A restart in the report no longer goes down after it came up.
+- `evx watch` with `--checkpoint-store` adds to the `--jsonl` file when it continues, instead of emptying it. The saved position moves only after the lines are in the file, and never past an event that the full queue refused.
+- CSV and JSON Lines exports on Linux and macOS have the SID of the user.
+- Failed sign-ins and sign-ins without a domain are counted under the same account name, not once as `\alex` and once as `alex`.
+- Filters accept repeated providers, users and values, and a value with line ends finds its events.
+- An event that a store keeps under several event types counts once for a detection rule. Before, one failed sign-in could count twice towards a threshold.
+- Detection rules find the numbers of stored typed events, such as `LogonType` 3 or `SubStatus` 0xc000006a, as they do when they read a log.
+- A Sigma correlation that groups by `UserName` reads the same field as a selection. A rule or correlation with settings that the engine doesn't support skips only itself, not all rules of the file.
+- `not(...)` in an XPath filter compares numbers in the portable reader as it does without `not`, so `not(Data='0x10')` leaves out an event with 16.
+- In `Start-EVXWatcher -Action`, `$_` is the event, as the help says. Before, it was empty or something of the calling script. `$args[0]` and `param($Event)` work as before.
+- An event read with Windows and with the portable reader is stored once, also when its text has several lines.
+- `-Keywords` takes the values that events show, such as -9223372036854775680.
+- `evx --log` and `Show-EVXEvent -LogName` read a computer once when it is named in two ways, such as `localhost` and its name.
+- Created, moved and deleted users, computers and groups say so in `OperationType` instead of "Unknown Operation".
+- Failed group policies have `ErrorCode`, and `Error` no longer shows a domain controller. `DefenderThreatAction` has `ActionTaken`, such as Remove. New accounts show `DisplayName` and `LogonHours` as text instead of `%%1793`.
+- Filters accept a single condition in `AllOf` and `AnyOf`, and the level `Information`. A value that a field doesn't know is refused with the values it knows.
+- `evx query --write-store` warns when the events were read without their fields.
+- Clearer errors for an empty file, a file that isn't an event log, a filter file that doesn't exist, and options of `evx` that can't be combined.
+
+## 5.1.0
+
+- The HTML report has a page about replication. It joins the events of Active Directory, SYSVOL and DFS Replication into outages: since when, how long, with which partner, why, and whether it works again. A restart at that time is named as the cause. The preset `DirectoryHealth` reads the restarts too, and `EventReportAnalysis.ReplicationOutages` has the same data in .NET.
+- `-TimePeriod Last30Days` covers the last 30 days.
+- A DFS Replication connection that pauses, for example for a backup, and comes back within five minutes is no longer reported as a problem to look into. `SysvolReplicationState` also reads partners that came back (5004), communication errors (5002) and repaired databases (2106).
+- Names of tasks and opcodes are right on Windows builds that repeat the name of an earlier event of the same provider. There, a Task Scheduler event could say "Task completed" for a task that had started.
+- `-PortableEvtx` and `EvtxSavedEventReader` read past a damaged record in every file. Before, one record or one character that XML can't hold could end the read. Such a character becomes U+FFFD (`EVXEVTX203`), and what was skipped is reported as incomplete.
+- Events of the portable reader have `TimeCreated` in local time, like those of Windows.
+- An error about a damaged saved file says why Windows stopped and names the portable reader.
+- `evx detect` returns exit code 2 when a rule's log was not read, also with a `--coverage` file. One event now counts for every event type that a rule asks for.
+- Sigma rules compare the recorded value of a field, also when an event type shows it as text. `SubStatus|contains: C000006A` matches with built-in types.
+- `evx detect --json` with a report writes the name of the report to standard error, so standard output has only findings.
+- `Watch-EVXEvent` refuses `-MessageRegex` and `-ExpandData` with a read mode that lacks the message or the data. Before, it stayed silent.
+- `Get-EVXEvent -Type <type> -Describe` explains every event type and field.
+- `ScheduledTaskFailed` also reads tasks whose program ended with an error code (201), `SqlDatabaseProblem` only checks that found errors, and `NtlmRestriction` names the process account in `ProcessAccount`.
+- `Test-EVXDetectionPack`, `Get-EVXDetectionPack` and `Get-EVXWatcher` show their results as a view in a local console, whatever their size.
+- Every built-in detection rule has an explanation in the report. An anonymous connection no longer counts as an NTLMv1 sign-in, a refused change of the directory recovery password no longer counts as a change, and `EVX-ENDPOINT-0014` also reads services from the Security log.
+- An export of several sources that all fail leaves an existing file as it is, a subscription that ends still delivers the events it already had, and reading a checkpoint no longer creates a store.
+- `Export-EVXProviderMessage` and `evx provider messages` save the message texts of providers from one or more computers in one file. `Get-EVXEvent`, `Show-EVXEvent` and `Export-EVXEvent` with `-MessageFile`, and `evx` with `--messages`, then show the messages of saved logs on any computer. The portable reader shows messages with such a file too. `Compare-EVXProviderMessage` and `evx provider compare-messages` list texts that are new, gone or different.
+- `Get-EVXProvider -IncludeEvents` can read large providers of another computer. Before, it gave up after five seconds. `EventLogCatalogQuery.EventReadTimeoutMilliseconds` sets the limit, two minutes by default.
+- `evx query`, `report` and `measure` with `--path` alone now use `--language`. Before, it was ignored for saved files.
+- 60 new event types for servers and their roles. They say who restarted a server, which services and scheduled tasks failed, who connected with Remote Desktop, and what changed or failed in Active Directory, DNS, the certification authority, Windows LAPS, managed service accounts, SQL Server, Hyper-V and failover clusters. See `Docs/Server-Roles.md`.
+- `NtlmUsage`, `NtlmDomainUsage`, `NtlmRestriction` and `NtlmCredentialValidation` show which program, account and computer still uses NTLM, and whether the session was signed.
+- New presets for common questions: `RestartHistory`, `NtlmRetirement`, `TierZeroChanges`, `DirectoryHealth`, `CertificateAuthority`, `RemoteAccess`, `SqlServerHealth`, `HyperVHealth` and `ClusterHealth`.
+- 18 new detection rules, among them a new trust, a changed directory recovery password, a changed certificate template, Microsoft Defender protection that was turned off, services that run scripts, and a new pack for server roles. `ActiveDirectoryChanges` and `DefenderSecurity` include the matching new types.
+- The HTML report explains problems of these roles: why it matters, the likely cause and what to do. For failed replication it also names the other domain controller.
+- `ServiceFailure` also reads services that stopped responding, ended with their own error or could not sign in, with the account in `ServiceAccount`. `HyperVVirtualMachineShutdown` also reads shutdowns by the guest, by the host and after an error, with `Action` and `Reason`.
+- **Breaking:** .NET 8 and PowerShell 7.4 and 7.5 are no longer supported. The libraries target .NET Framework 4.7.2 and .NET 10, and PSEventViewer runs in Windows PowerShell 5.1 and PowerShell 7.6 or later.
+- Events, typed records and detection findings appear as a summary with a table in a local console, instead of a list of about 40 properties for every event. Variables, the pipeline, files and remote sessions get the same objects as before. Set `CONSOLEMONSTER_DEFAULT_VIEWS` to `0` to turn it off.
+- Typed records appear as a short table in scripts, remote sessions and redirected output, with the time, the computer and the main properties of their event type. Before, every record was a list of all its properties. The objects are the same. `Format-List` now shows the main properties too; use `Format-List *` for all of them.
+- `evx query`, `detect`, `measure`, `kerberos-impact` and `types` show a readable view in a terminal. Add `--json` to get JSON there too. Output to a file or another program is still JSON.
+- `evx detect` says on standard error what it could not check when its findings go to a file or another program. Before, a run without findings returned exit code 2 and no message.
+- `evx watch` fills the terminal with a live dashboard: a chart of the activity, the newest events, and the accounts, computers and event types that appear most. When it stops, a summary stays on screen. Add `--json` for JSON lines there. `--jsonl` still writes the file.
+- The console views show when events happened: a chart of the activity by severity, and a small one for each detection rule and locked account. Long results start with the errors and warnings, or with the most serious findings, and repeated findings about the same account share a row.
+- The views of the built-in event types name the object, account, policy or process that an event is about, instead of its distinguished name or full path, and show codes, dates and account flags as text. A result with several event types starts with an overview. The view of a single event still has every value as Windows recorded it.
+- `evx query --browse` and `evx detect --browse` open the results in a full-screen list. Type to filter, sort by any column, and read the complete event or finding beside the list.
+- Relative paths in PowerShell now start from the current location. Before, commands such as `Get-EVXEvent -Path .\Security.evtx` or `Show-EVXEvent -HtmlPath .\Report.html` could look in the folder where PowerShell was started. PowerShell drives work too.
+- `Watch-EVXEvent` shows events while they happen. It takes the logs, event types and filters of `Get-EVXEvent`, but no saved files and no end time, for one or many computers. At the prompt it fills the screen with the live dashboard of `evx watch` until Ctrl+C. In a pipeline, a variable or a script it returns the same objects as `Get-EVXEvent`, one by one. `-StartTime` or `-TimePeriod` also show what already happened, and `-MaxEvents` or `-TimeOut` end it.
+- `EventWatchEngine.WatchAsync` streams new events in .NET from the queries that read finished logs: channels, event types and custom definitions. With a `FailureHandler`, a log or computer that can't be watched is reported and the others go on. Without one, it ends the stream with an exception.
+- An error about a log that can't be watched now says why, such as "Access is denied".
+- Watching keeps up with much more, above all on other computers. Messages that both computers write the same way are written on this one, as `Get-EVXEvent` already does, and events that arrive together are formatted on several threads. Catching up on 2,000 Security events of a domain controller took 0.9 seconds instead of 13.7, with the same text. `Start-EVXWatcher`, `evx watch` and .NET subscriptions gain too. `Watch-EVXEvent -RemoteMessageText` and `RemoteMessageText` on a subscription get every message from the other computer.
+- `Start-EVXWatcher -Collector`, `evx watch --collector` and .NET subscriptions no longer let Windows filter `ForwardedEvents`, which can stop the Event Log service of some Windows Server 2025 builds. The events are filtered after they arrive. A subscription with its own XPath for that log is refused; use an `EventSubscriptionDefinition` with a `Filter` instead.
+- `evx detect --report-csv` and `EventReportCsvRenderer` no longer fail when nothing was found. The CSV file is empty, and the file beside it says what was checked.
+- The new preset `AccountLockouts` collects lockouts, unlocks and the failed sign-ins around them. `evx query` then also lists each locked account with the computers that the wrong passwords came from.
+- **Breaking:** `FailureReason` in `ADUserLogonFailed` now matches the reasons that Windows records. Before, only "account locked out" was right: an expired password was reported as a logon type that is not granted, and a wrong password as the number 2313. `AccountRestrictions` is gone because Windows has no such reason. Stored events with it can be read and show `AccountExpired`.
+- `ADUserLockouts` now has the computer that caused the lockout in `CallerComputerName`, and `UserAffected` has the domain of the account. Before, the computer was missing and its name appeared as the domain. The account lockout report also counts these computers now.
+- `ComputerLockoutOn` of `ADUserUnlocked` is obsolete and always empty. It contained the domain of the account.
+- `evx detect` says in a terminal what it could not read when the result is incomplete and the exit code is 2.
+- `Write-EVXEvent` stores the values that cmdlets return. Before, a date from `Get-Date` in `-Data` was stored off by the time zone offset and without fractions of a second, and results of commands such as `Test-Path` or `Get-Random` failed. Switches and arrays of bytes work too. Events already written with such a date keep the wrong time.
+- Provider packages now contain the names of standard levels, opcodes and keywords, the right channel for every event, and value maps that Windows can find. Before, trace tools could not read a provider built with `New-EVXProviderPackage`. Installed packages keep working and can be removed as before. To correct one, raise its version, then build and install it again.
+- Writing an event now fails with a clear error instead of storing wrong data when text of variable length contains a null character, when an ANSI field cannot store a character, when a number is too large for a `Float` field, or when the template contains a structure.
+- ANSI fields with the output type `win:Utf8`, `win:Json` or `win:Xml` are written as UTF-8, which is how Windows reads them. Fields with a length accept text of exactly that length, and hexadecimal fields accept unsigned numbers.
+- The size limit for the fields of one event is 65,448 bytes, the most that Windows accepts. Before, slightly larger events passed our check and were refused by Windows.
+- `New-EVXProviderPackage` and `Test-EVXProviderDefinition` warn when the fields of an event come from a plain hashtable, because its order can change between builds. Use `[ordered] @{ ... }`.
+- Queries that return more than 64 events with messages now format them on up to eight threads (four for a remote computer), so `Get-EVXEvent` and `EventLogEngine` finish sooner on a computer with free processors. Events keep their order and text, and small queries work as before. The total processor work can grow by up to about 30 percent. Remote logs gain less, because the network takes most of that time.
+- `-MaxConcurrency` now also limits these threads. Use `-DisableParallel`, or `MaxConcurrency = 1` on a query, to stay on one thread.
+- `Get-EVXEvent` hands events to the PowerShell pipeline with about half the processor work per event.
+- Reading a saved file newest first, the default order, is much faster with `-PortableEvtx`, `evx --portable-evtx` and `EvtxSavedEventReader`. They now start at the end of the file, so `-MaxEvents` decodes only the 64 KB chunks it needs and checks just the header of the others, and a read without a limit no longer keeps every event in memory. The events and their order are the same, which is the reverse of the order in the file. Two things differ when a file is damaged: a read with a limit does not report damaged records in chunks it did not read (`EVXEVTX101` says so), and an error that stops the read now comes after the newer events instead of before all of them. An export with a limit can therefore finish, and replace an existing file, without reaching such damage. Exports with `-Oldest` already worked that way.
+- `evx query --portable-evtx --stream` works without `--oldest`. `--portable-evtx-executable` still needs it.
+- `EventLogExporter` also writes XML directly from `EvtxSavedEventReader` when events are read newest first.
+- The portable reader keeps the templates it has read, instead of reading them again in every 64 KB chunk of a file. Logs with many kinds of events gain most. Writing a file as XML needs about a fifth less processor time in a new .NET 10 process, somewhat less with Native AOT, and about 15 MB less memory. The output is unchanged.
+- CSV, JSON and XML exports compute the SHA-256 while they write the file, instead of reading it again at the end.
+- Reading a remote log without a filter gets the events in up to four parts at the same time after the first 64. Reading 2,000 to 8,000 Security events from three domain controllers took about a fifth to a half less time. Most of it is waiting for the network, so computers with one processor gain too. Events and their order are the same. Reads with a filter stay in one part, since the remote computer would have to repeat the search. `-DisableParallel`, or `MaxConcurrency = 1`, turns this off.
+- Reading events needs less memory: names and SIDs that repeat in nearly every event are kept once.
+- `EventStore` writes events in about a third less time and with half the memory allocations. Existing stores keep working and still recognize the events they hold.
+- JSON Lines exports write to disk in large blocks instead of once or twice for every event. HTML and Excel reports do less work for each text value.
+- Reading a saved file for event types or definitions with many providers no longer fails with "The specified query is invalid". `ClientGroupPoliciesApplication` always failed on a file, and so did every query that included it.
+- The HTML report shows its problems and changes over time on the first page, with the computers and accounts behind them. The lockout and sign-in pages show sources and hours at a glance, and point out an address that was refused for several accounts.
+- Detection reports have a page for the findings: what a match of each built-in rule means, what to check first, and the accounts, addresses and days involved. Exports of findings have the new columns `Account`, `Target` and `Address`.
+- Detection reports no longer count findings and timeline entries as events.
+- `Invoke-EVXDetection` warns when events were read without their fields, which is the default of `Get-EVXEvent -LogName`. Rules that look at fields could not match such events, and nothing said so. Add `-ReadMode StructuredDataAndMessage`.
+- `ADGroupMembershipChange` now has the added or removed member in `MemberName`. Before, it was always empty. When Windows records no name, it contains the SID.
+- Every NuGet package has its own page with an example, and has search tags, the license and a link to this changelog.
+- Password spraying is detected: one address or workstation that fails to sign in to 10 or more accounts within 10 minutes. The new rule `EVX-AUTH-0011` reports it once an hour for each source, and the HTML report shows one problem with the source, the accounts, their lockouts and any later sign-in from there, instead of a minor problem for every account. See `Docs/Operational-Packs.md` for the cases that look the same.
+- `EVX-AUTH-0002` has the tag `password-guessing` instead of `password-spray`, because it counts failures of one account.
+- Distinct-value detection rules have an optional `Cooldown`, the time in which the same group gives no further finding.
+- **Breaking:** reading an event store that does not exist is an error. Before, a mistyped path created an empty store and the command reported no events. A file that is not an event store is refused and left unchanged.
+- **Breaking:** `Get-EVXLog` and `Get-EVXProvider` report a log or provider that does not exist as an error, so `-ErrorAction Stop` works. Before, it was a warning or nothing. `Get-EVXCollectorSubscription` and `Reset-EVXEventCheckpoint` do the same.
+- **Breaking:** `Get-EVXKerberosImpact` returns the report object. Errors of all commands have a category and an ID such as `EVXPermissionDenied` or `EVXObjectNotFound` instead of the name of the exception, so change scripts that compare `FullyQualifiedErrorId`.
+- `Invoke-EVXStoreRetention -EventRetention 90` means 90 days. PowerShell read a plain number as a tiny fraction of a second, which deleted every event. `-WhatIf` and the confirmation show the date before which events are deleted.
+- `Restore-EVXStore` can replace a damaged store. The damaged file is kept beside it.
+- One computer that can't be reached no longer stops `Get-EVXEvent`, `Watch-EVXEvent`, `Export-EVXEvent` or `Show-EVXEvent` for the others. `Show-EVXEvent` warns about every log that is missing from the report.
+- The commands that create, change, clear, test or remove logs and sources take several names and computers, accept them from the pipeline, continue after an error, and say with `-WhatIf` exactly what they would do. An empty `-MachineName`, for example from a mistyped variable, is refused instead of meaning this computer.
+- Events from `Get-EVXEvent` can be piped to `Invoke-EVXDetection`, `Compare-EVXDetectionPack`, `Export-EVXInvestigation` and `Get-EVXKerberosImpact`. `Invoke-EVXDetection` applies `-StartTime` and `-EndTime` to them too: earlier events still count for rules that combine several events.
+- `Get-EVXStoredEvent` has the filters of `Show-EVXEvent -FromStore`: `-TimePeriod`, `-ProviderName`, `-EventRecordId`, `-SourceComputer`, and a script block or JSON for `-Where`.
+- `Export-EVXEvent` takes the format from the extension of the output file, accepts files from the pipeline and an `[xml]` filter, and refuses `-MaxEvents` for EVTX files, where it had no effect.
+- Every `-Path` for saved logs accepts wildcards, and finds files with brackets in their names.
+- `Get-EVXWatcher` and `Stop-EVXWatcher` find all watchers that one `Start-EVXWatcher -Name` started, and accept wildcards. `EventIds` of a watcher is no longer empty.
+- The Tab key completes the names of logs, providers and watchers.
+- `New-EVXFilter` refuses event IDs above 65535 and a start after the end. `Install-EVXProviderPackage -WhatIf` checks the package and shows its version and signer.
+- `TillLastMonday` and the other `TillLast` periods start at midnight.
+- Every command now shows its answer first at the prompt: ready or not, valid or not, passed or failed, and then what needs attention. Scripts, files and Windows PowerShell 5.1 get matching tables and lists, with local times and sizes in units.
+- Plain events print as one line each when the console view does not apply, such as in a script or a remote session. Before, every event was a list of about 40 lines, and printing 1,000 events took many seconds.
+- `Measure-EVXEvent` shows its counts, `Get-EVXEvent -Describe` shows the fields of a type with an example filter, and `Test-EVXDetectionPack` shows how many tests passed and lists only failures.
+- `Get-EVXDetectionCoverage` includes the ID and version of its pack.
+- `Get-EVXLog` lists all logs about ten times faster, on this computer and on others. The names in `ProviderNames` are read when something asks for them.
+- `Invoke-EVXDetection` keeps only events that a rule can use, so a large input is evaluated faster and with less memory.
+- Importing the module in Windows PowerShell 5.1 takes about half the time.
+- `Get-EVXEvent` reads the other logs when a pattern such as `Microsoft-Windows-*` matches one that can't be read, and reports that one as an error. Before, one such log meant no events at all.
+- `Get-EVXLog` without a name lists all logs.
+- Patterns in log names are resolved more than twice as fast on other computers.
+- `Get-EVXProvider` lists all providers at once: in less than a second from another computer, where it took more than a minute. Logs, tasks, keywords and other details are read when something asks for them. With a pattern, a provider that Windows can't read is part of the list, and its `Diagnostics` say why. An exact name, `-AsResult` and `-IncludeEvents` still read each provider at once and report its failure.
+- A detection rule with a pattern no longer stops with an error when the computer is so busy that the first comparison takes long.
+- `Install-EVXCollector` collects events of other computers with one command. It sets this computer up as a collector, creates the subscription, sets up the computers that send events and waits until they report. Nothing has to be installed on them. `Uninstall-EVXCollector` undoes only what was changed.
+- `Test-EVXCollector` says for each computer whether its events arrive, and if not, why and what to do. It shows the last event and the events per hour, and warns when the log of the collector is full and loses events or keeps them for less than a day.
+- `Get-EVXForwarding` shows where computers send their events, which subscriptions they received and what is wrong, such as a collector that can't be reached or a log that can't be read. It asks the computers, so it works without access to the collector. In `evx` it is `evx collector forwarding`.
+- `Add-EVXCollectorSource`, `Remove-EVXCollectorSource`, `Enable-EVXForwarding`, `Disable-EVXForwarding` and `Enable-`, `Disable-` and `Remove-EVXCollectorSubscription` change one part. `evx collector` has the same commands, and all of them can show the changes first.
+- Changing an existing collector subscription works. Before, Windows refused every change with "Failed to set SubscriptionType property".
+- `Set-EVXCollectorSubscription -InitializeCollector` lets the collector service use the address on which events arrive. On newer Windows versions, computers could not send events without that and got error 2150859027.
+- `evx --help` is a short list of commands with examples and exit codes. `evx COMMAND --help`, `-h` and `evx help COMMAND` explain every option of a command.
+- **Breaking:** `evx` refuses mistakes instead of guessing, and suggests the closest command, option or value. Before, `--html` without a file wrote `true.html`, and `--json System` ignored the word `System`. An empty value such as `--title ""` is an error too.
+- **Breaking:** switches of `evx` accept `true` and `false`. Before, `--oldest false` turned it on, and `--apply false` applied the change.
+- **Breaking:** `24:00:00` means one day in `evx`; before, it meant 24 days. Times can also be written as `30m`, `24h` or `7d`. `--start` and `--since` together are refused. A number without a unit is refused; before, `--timeout 30` meant 30 days. `Watch-EVXEvent -TimeOut` and `Start-EVXWatcher -TimeOut` read `30s` and `15m` too, and refuse `30`, which was 3 microseconds.
+- `evx query`, `report`, `measure` and `detect` read several logs (`--log System,Application`) and accept `*` and `?` in `--log`. `--path` accepts patterns and folders, also in `evx forward`. When one of several logs can't be read, the others still are, and standard error names the missing one.
+- `evx query`, `report` and `measure` filter logs and saved files with `--provider` and `--level`. `evx forward` also has `--level`.
+- `evx watch` takes `--log` with `--event-id`, `--provider` and `--level`, or a `--preset`. Its JSON has the same fields as `evx query`; `Values` and `NormalizedValues` are still there.
+- `evx` accepts the parameter names of the module, such as `--max-events`, `--log-name` and `--start-time`.
+- `evx detect` shows its progress in a terminal during a long scan, and checks `--report-kind` before it reads events. `evx measure` warns when no event has a `--group-by` field.
+- `evx query --event-id` and `evx report --event-id` accept more than 22 event IDs.
+- `Show-EVXEvent` reads every file that is piped to it, also with `-Type` and `-Definition`. Before, it read only the last one, or the logs of this computer. `Get-EVXEvent` takes piped files with `-Type`, `-Preset` and `-Definition`, and patterns in `-Path` with them.
+- `Show-EVXEvent -LogName` accepts several logs and wildcards.
+- One damaged file no longer keeps the others from being read by `evx query`, `report`, `measure` and `forward`, `Show-EVXEvent` and `Get-EVXEvent`. It is named, and `--require-complete` returns 2. Errors about a log or file say which one it is.
+- The same file given twice to `evx`, once with its full path, is read once.
+- `Get-EVXEvent -FilterHashtable` works for `ForwardedEvents` together with `ProviderName`, `SuppressHashFilter` or a second log. Provider names need no wildcards there.
+- `Get-EVXEvent` with several computers returns the events of the others when one can't be read, and reports an error for that one.
+- `Measure-EVXEvent` reads the unit of a rate as `evx measure` does: `24:00:00` is one day and not 24 days, `1h` and `1d` work, and a rate without a unit is per hour.
+- `Invoke-EVXDetection` has the default limits of `evx detect`: 1,000,000 events read, 25,000 groups, and 250,000 remembered events or 256 MB.
+- `New-EVXCollectorSubscription -OutputPath` and `Invoke-EVXInvestigation -HtmlPath` support `-WhatIf`. `Send-EVXEvent -SyslogServer` accepts `HOST:PORT`.
+- In Windows PowerShell 5.1, the module no longer hands its own assemblies to other modules that look for another version.
+- **Breaking:** exports of `ForwardedEvents` for one original log to XML, JSON Lines and CSV keep the filter, the time range and the scan limit. Before, they contained all events of that log. An EVTX export refuses a filter that Windows can't apply there.
+- `EventLogChannelQuery.ForCollector` reads the events of one original log again. It accepts only `*` as XPath.
+- Watches refuse an end time or a limit that they can't keep, instead of ignoring it.
+- The portable reader returns the events of a full, wrapped log in the order in which they were written. Before, the newest events could come first in the file and were taken for the oldest. An invalid user SID no longer ends the read, and records for which `evtx_dump` writes no event are counted as lost.
+- Results of several logs and files are merged by UTC time, also in the hour that repeats when daylight saving time ends and when saved and live events are combined.
+- Periods such as Yesterday, `PastHour` and `PastMonth` no longer include the first moment of the next period. "Last 24 hours", `--since` and similar periods count elapsed hours when the clocks change.
+- Two filters that differ only in the case of a value are no longer combined into one. Values that contain "and" or "or" stay intact.
+- Several filters in one query each return what they select. Before, an exclusion in one could remove events that another one selects, and a filter that only checks whether a field exists could miss events beside others.
+- Filters on `ForwardedEvents` and of the portable reader ignore the case of the letters A to Z, as Windows does. Before, the same filter could return fewer events there.
+- Saved files whose names differ only in case are read separately in case-sensitive folders.
+- An unreachable port of a computer no longer blocks its other ports, and failed remote queries are reported even when the result limit is reached.
+- Checkpoint keys that differ only in spaces are one key. Files that hold both spellings keep working.
+- A wrong query option is an error, also with `-ContinueOnError`.
+- Built-in rules for SID history and for user, account and computer changes match again. Records have the name of their event type: `ADUserCreateChange`, `ADUserStatus`, `ADComputerCreateChange` and `HyperVCheckpointCreated`.
+- Changes of privileged groups are found by the SID of the group, so they are found in every language. Account, Server, Print and Backup Operators, Key Admins and Enterprise Key Admins count too.
+- Lockouts of one account by several computers count together, and one change of Group Policy links gives one finding instead of two.
+- Built-in detection rules give the same findings for stored events as for live ones, such as password spraying by workstation, repeated Kerberos failures and lockouts.
+- Failed sign-ins and lockouts without an account name no longer count as one account.
+- Privileged groups are found by name when an event has no SID of the group.
+- Sigma rules read `User`, `SourceIp`, `ProcessId` and `Type` from the event itself. `1 of them` leaves out selections that start with `_`, and `*` can stand anywhere in a pattern.
+- Sigma keywords support wildcards, escapes and `'|all'`, and also search the event data. The category `pipe_created` covers connections to pipes too (Sysmon event 18).
+- Address filters match IPv4 addresses that Windows wrote as `::ffff:10.0.0.5`.
+- A user or computer of a domain that can't be reached, for example because a trust no longer works, gives an error that says so. Before, the name was called invalid. A SID always works.
+- Tables shorten a long SID in the middle, so the members of a group can be told apart.
+- The time of an unexpected shutdown is right on computers that write the day before the month.
+- **Breaking:** `VirtualAccount` said Yes when Windows recorded No. Wrong names of Kerberos and sign-in status codes are corrected, and names that stood for another code are obsolete. Compile programs again that use these values. In events stored before 5.1.0, `VirtualAccount`, `FailureReason` and the corrected status names can be wrong.
+- Event 4798 has the user in `UserAffected`, 4769 no longer repeats the domain of the account, and common ticket options are no longer called unusual.
+- `ADGroupMembershipChange` and `ADGroupEnumeration` have `GroupSid`, and `ADGroupPolicyLinks` has `OpCorrelationID`, which is the same for all events of one change. `ScheduledTaskCreated` has `Who`.
+- Moved Group Policy objects show their old and new location, and links written with `CN=` keep the GUID of the policy.
+- Logon types 0, 12 and 13 and Kerberos pre-authentication type 16 have names, and the vendor of SCSI disks is recognized.
+- A status code without a name is shown as `0x…` in reports, stores and detections. Filters accept the hexadecimal or decimal number.
+- A filter no longer uses another field when the requested field exists without a value.
+- `ObjectDeletion` has `HandleId` and `ProcessName`, because Windows writes no path in event 4660.
+- Detection over long periods is much faster: 40,000 events over several minutes took 0.25 seconds instead of 6.9. Reading typed events needs about 40 percent less memory allocation.
+- Reports with thousands of directory changes on one object are created much faster.
+- Syslog forwarding over TLS reconnects when the server has closed the connection. Before, the next batch could be lost.
+- `evx forward` keeps a separate position for each `--level` selection, so a second forwarder with another level no longer skips events.
+- `evx forward` finds its position however the name of the log is typed. Before, `system` instead of `System` started a new one, which could skip events. Positions of 5.0.0 are used.
+- `evx watch --mail-dry-run` only says what it would send. It leaves the outbox and the saved position alone.
+- When the outbox for mail is full, the oldest delivered mails make room. Pending and failed ones stay.
+- A delivered batch that was removed to make room is not sent again, and batches are removed only when that makes enough room.
+- A program that reads the state of a batch no longer keeps a delivery from being recorded. Names that the outbox could never send, such as `dead-letter`, are refused.
+- Counting stored events no longer blocks programs that write to the store, and is faster in large stores: 300,000 events counted by a custom field took 7 to 12 seconds instead of 23 to 32 on a busy computer.
+- Counting by a field of an event type uses that field, also when the store has a column with the same name.
+- Stores find record numbers and old findings with an index. The first write after the update adds it, which takes a moment and a little space.
+- Stores written by 5.0.0 stay readable and writable when an event type has gained or lost columns. 5.0.0 can't read these types after a newer version has written to the store, so make a backup before you update.
+- Reading a store no longer waits for another program that writes to it. Reading a few events or many event types, and storing events, needs less memory.
+- `Test-EVXStore` and `evx store integrity` name stored definitions that can't be read.
+- `evx measure` names the logs that it could not read and accepts `--require-complete`. `evx detect --path` goes on after a damaged file and returns 2.
+- `evx store checkpoints` lists the saved positions, and `evx store reset-checkpoint` accepts the name of a log. It returns 1 when nothing matched.
+- Ctrl+C stops the long `evx` commands with exit code 130. `evx watch` and `evx forward --follow` end normally that way and return 0. `evx forward` returns 2 when events were missing or rejected.
+- **Breaking:** `evx watch` and `evx forward` refuse options that have no effect without another option, such as `--interval` without mail.
+- `Clear-EVXLog` no longer gives up on a large remote log after the connection timeout, while Windows is still clearing it.
+- The directory of installed provider packages belongs to Administrators. An existing one that belongs to another account, or lies behind a link, is refused.
+- Provider packages are not installed below a folder that belongs to another user. The administrator groups of another domain count as another user.
+- Two programs can install or remove different provider packages at the same time. Before, one of them could fail.
+- Removing a computer from a collector subscription removes all of its entries.
+- A failed save, or a failed replacement of a store, keeps the old file.
+- A restore that fails no longer deletes files that another program created at the target.
+- A CSV export and its metadata file are replaced together or not at all, and large exports hold less memory.
+- `Remove-EVXSource -LogName` refuses a source that other logs have too. Before, it could remove the source of another log.
+- Members of the libraries that only repeat others are marked obsolete, with the name of the one to use. They keep working until the next major version.
+- The help of every command is rewritten in plain language, explains every example and links to related commands and guides. `Get-Help <command> -Online` opens the page on GitHub.
+- `Get-ChildItem *.evtx | Get-EVXEvent -PortableEvtx` works. Before, it asked for a path.
+- A damaged file in one hashtable of `-FilterHashtable` no longer stops `Get-EVXEvent` from reading the files of the others.
+- `evx watch --mail-dry-run` leaves all saved positions as they are. Before, it could rename the position of another watch in the same store.
+- The Excel report shows the first and last event in UTC, as its label says. Before, it wrote the local time there.
+- `ADUserLogonFailed` has the address in `IpAddress` also when the event names it `SourceNetworkAddress`.
+- `evx` can be installed with `dotnet tool install -g EventViewerX.Cli`.
+- `Get-EVXEvent -Path` uses the reader that `-PortableEvtx` or `-PortableEvtxExecutable` asks for. Before, it read the files with Windows unless a hashtable or a saved position was used.
+- `evx watch --type` works for `ActiveDirectoryChanges`, `ActiveDirectoryAccountLifecycle`, `GroupPolicyActivity` and `ClientGroupPoliciesApplication`. Before, it stopped with an error about too many XPath expressions.
+- `-FallbackMessageCulture` works for providers that lack the first language. Before, most events then had an empty message instead of one in the fallback language.
+- Events have their message also when the computer has none of the requested languages, for example a German server read from an English computer. The message then comes in a language that the computer has.
+- Events can be read when Windows or PowerShell uses a mixed language such as English (Germany). Before, `Get-EVXEvent` failed with "Culture is not supported". Such a language now uses the texts of its main language.
+- `Show-EVXEvent` has `-MessageCulture` and `-FallbackMessageCulture`, `evx query` and `evx measure` have `--language`, and `EventReportRequest` has the same two properties.
+
+## 5.0.0
+
+- **Breaking:** the portable reader now writes values the way Windows does: ISO 8601 timestamps ending in `Z`, GUIDs in braces, binary data without dashes, lowercase hexadecimal numbers, and one `Data` element per item of a string array. Optional elements without a value are left out. Update filters and scripts that match the old text or expect an empty element.
+- **Breaking:** `Get-EVXEvent` and `Export-EVXEvent` no longer leave out a log name that does not exist without telling you. The command fails and names the log. With `Get-EVXEvent -ContinueOnError` you get the other logs and an error for the missing one.
+- **Breaking:** `evx detect --sigma` and `Import-EVXSigmaRule` run the supported rules of a set and skip the rest. Before, one unsupported rule or malformed file stopped everything. Each skipped rule is listed with its reason, the total is part of the coverage, and `evx` returns exit code 2. `--sigma-skipped-jsonl` writes the list to a file. Use `--sigma-require-all` or `-RequireAll` to fail as before.
+- Send events and detection findings to Splunk (HTTP Event Collector), Microsoft Sentinel (Logs Ingestion API) or a syslog server (RFC 5424 over TLS, TCP or UDP) with `Send-EVXEvent`, `evx forward`, `evx detect --to` or `EventForwarder`. `evx forward --follow` keeps sending new events, waits out an unavailable server without queueing on the computer, and continues after a restart. See [Docs/Forwarding.md](Docs/Forwarding.md).
+- Read saved files with our own parser in `-PortableEvtx`, `evx --portable-evtx` and `EvtxSavedEventReader`. It returns records the `evtx` package skipped, reads most logs at least five times faster and allocates far less memory. On .NET Framework it no longer needs a binding fix for ServiceStack.Text. The `evtx`, ServiceStack.Text, Serilog, FluentValidation and Crc32.NET packages are gone.
+- The portable reader now needs about a third of the processor time and a fifth of the memory allocations to read a whole file, and filters by level, provider, time or event data no longer slow it down. Large files are read on up to four processors. Set `EvtxSavedEventReader.MaximumParallelism` to change this, or to 1 to stay on the calling thread. Events keep their order.
+- Read `Data` from events with less than half the memory allocations, for Windows and portable reads. The portable reader also skips an event as soon as its `System` values fail the filter. Damage or unreadable text in the rest of such an event is no longer reported and no longer stops the read.
+- Report a chunk whose data does not match its checksum as `EVXEVTX006`. Its readable records are still returned.
+- Write Excel reports much faster: a 1,000-event workbook takes about as long as the HTML report instead of several seconds. Reports above one million cells (about 83,000 events) no longer fail.
+- `New-EVXLog` and `ClassicEventLogManager.EnsureLog` now apply the maximum size and overflow behavior to the Event Log service, on new and existing logs. Before, they changed only the registry, so a log stayed at its old size, usually 1 MB, and lost older events until the service restarted. Run the command again on affected logs.
+- `-OverflowAction DoNotOverwrite` no longer fails. `OverwriteOlder` now takes effect at once instead of after a restart: Windows no longer overwrites events by age, so a full log refuses new events until it is cleared. Logs with automatic backup keep it with either action.
+- Classic log state reports the size and overflow behavior the service uses. Sizes below 1028 KB are reported as 1028, the smallest size Windows uses.
+- Run Sigma process creation rules without Sysmon: the new `WindowsSecurity` telemetry profile (`--sigma-profile windows-security`) reads Security event 4688. It supports 741 of 2,410 public Windows rules, compared with 256 in strict mode, and refuses rules that need fields the event does not hold.
+- `EventLogExporter` writes XML from `EvtxSavedEventReader` without creating an object for each event. This needs about a third less processor time and half the memory.
+- The portable reader no longer asks Windows about every timestamp and prepares the fixed parts of an event once per template. Writing a file as XML with Native AOT takes about an eighth less processor work, and reading its fields about a tenth less.
+- Writing a portable file as XML takes about another quarter less processor work with Native AOT, and about a tenth less in a new .NET 10 process. After the first records of a template, the text that is the same in every event is copied in one piece. The XML is unchanged.
+- `EventLogExporter.ExportFile` as XML and `ExportBatch` now use the `SavedEventReader` of the query. Before, they read the file with Windows and gave no warning.
+- `evx detect` checks rules while it reads and keeps only the events that a rule can use. With 40,000 sign-ins and 8,440 findings it needs about half the processor time and 213 MB instead of 566 MB. Findings, evidence and limits are the same. Commands with a trace or report file still keep every evaluated event.
+- `evx detect` now needs about half of that processor time and a third less memory again. With `--portable-evtx`, the rules check an event before its XML and `Data` are created. Files read with Windows and live logs gain from the cheaper field lookups. Findings and evidence stay the same.
+- `evx detect` keeps matching events in a smaller form until they are evaluated, so 8,440 matches in 40,000 sign-ins need about 20 MB less memory.
+- `evx` needs much less memory. In a run with 9,680 matches among 40,000 sign-ins, `evx detect` went from 126 to 74 MB: findings are written one at a time, and an event is released once every rule that uses it has decided. Other commands that read many events gain too, because .NET now collects memory earlier: reading the same file with `evx query` went from 105 to 65 MB.
+- The `evx` archives now contain precompiled code for their platform, so short commands need about a third less processor time. The Windows x64 downloads grow by about 4 MB. The .NET tool package is unchanged.
+- `evx detect` with `--log` or `--path` no longer asks Windows for the message text of every event when no rule reads it. Checking 2,870 process events on a remote computer took about 3 seconds instead of 11 or more, with the same findings. Traces and reports still show the message. In C#, `EventDetectionPlan.ReadMode` says what the rules need.
+- Sigma rules can use `windash` with a text comparison and `base64offset` with `contains`. A rule can now hold 2,048 conditions instead of 512.
+- `-ContinueOnError` now returns events from the readable logs when several are read together. Before, one refused log, such as Security for a standard user, could leave the result empty. Every failed log is reported by name with the reason.
+- `Get-EVXPowerShellScript -OutputPath` can run again with the same folder. Before, it stopped at the first script it had already saved. A file with other content is still never replaced: it is reported and the other scripts are saved.
+- Reading messages from remote computers is much faster. When both computers write the same text, it is written on this computer instead of over the network. The first events of each kind and one in 256 after that are compared, and kinds that differ keep the remote text. Codes such as `%%1936` that the remote computer can't name are now named: update scripts that search messages for the code. `-RemoteMessageText`, `evx --remote-message-text` and `EventLogQueryOptions.RemoteMessageText` return the remote text as before.
+- `--sigma` accepts folders and wildcards, and `Import-EVXSigmaRule` and `Test-EVXSigmaRule` accept folders.
+- `evx`, `Show-EVXEvent`, `Export-EVXEvent`, `Get-EVXEvent -RecordIdFile`, `New-EVXProviderPackage`, `Backup-EVXStore` and `Restore-EVXStore` now refuse to write over a file that the same command reads, or to use one file for two outputs. This also covers relative paths, different letter case, links and overwrite options such as `-Force`. The check runs before anything is read or written and names both options. Stores and checkpoint files are still updated in place.
+- A watcher with `-StopOnMatch` or `-StopAfter` no longer fails to start with "The operation was canceled" when the last event it waits for arrives while it is starting.
+- A Sigma rule that several correlations name now runs on its own when any of them sets `generate: true`. Before, another correlation without it kept the rule from running.
+- `Invoke-EVXDetection` fails when `-Rule` and `-Pack` supply only empty lists and `-IncludeBuiltIn` is not set. Before, it ran the built-in packs instead.
+- Saved events with a negative event ID are skipped and reported as damaged. Before, `EvtxSavedEventReader` stopped with an error.
+- `evx detect` with `--log` or `--path` now accepts rules with any number of event IDs. Before, more than 22 failed, so `--include-built-in` needed `--event-id`. `--collector` now works; it always failed. `--log ForwardedEvents` now works with event IDs, providers and time limits.
+- Queries of `ForwardedEvents` with a time limit now find events that arrived late. Before, reading stopped at the first event outside the time range. Such queries now read the whole log, so set a scan limit such as `-MaxEventsScanned` when a large log takes too long.
+- `evx detect` reads every event when one of its rules names no event ID. Before, another rule's event IDs limited what was read, and the rule missed events without a warning.
+- A computer that answers on port 135 but blocks the port of its event log service no longer holds up every other computer for about 42 seconds. It is now refused within about 3 seconds, and the error names the port and the firewall rules to enable. This applies to reading, exporting, clearing, subscriptions, log details and settings. `EventLogPortBlockedException` holds the computer and the port.
+- Add the `ProcessCreation` event type. `Test-EVXReadiness -Type ProcessCreation` checks the audit policy and whether command lines are recorded.
+- Sigma rules are now read with OfficeIMO.Yaml instead of YamlDotNet, and checked against the Sigma schemas without JsonSchema.Net. Rule IDs and source hashes stay the same. YAML nested deeper than 64 levels returns `EVXSIGMA001` instead of throwing.
+- Excel and CSV reports now use OfficeIMO 4.1.0, which no longer needs the Open XML SDK. `evx` now sends email with Mailozaurr 4.0.0.
+- Write many classic events through one connection: add `ClassicEventWriter` and pipeline input for classic `Write-EVXEvent` calls. In the write benchmark this is about seven times faster than one call per event.
+- Classic writes no longer fail at random with "Access is denied" while a log or source is being added or removed, for example right after `New-EVXLog`. Windows can refuse a single write to any log at that moment, so the write is repeated for a few milliseconds. A real missing permission is still reported.
+- Listing channel policies, log details or providers no longer fails, or reports an error, for a log or provider that is removed at that moment. One you name yourself still gives an error, and so does every other failure.
+- Subscriptions deliver events without delay when the program keeps the .NET thread pool busy. Installing a provider no longer fails then with "redirected output did not close within 5 seconds".
+- A cancelled or timed-out export, archive or subscription now removes its temporary files and handles as soon as Windows returns, even when the thread pool is busy.
+- Events written right after `New-EVXLog`, `New-EVXSource`, `EnsureLog` or `EnsureSource` no longer end up in the Application log. Windows can open a new log before it knows the log's source, so these now wait until it does.
+- A registered classic source is no longer reported as missing at random while other logs are being removed.
+- Set `ActivityId` and `RelatedActivityId` on manifest events, in C# and with `Write-EVXEvent`.
+- Show when Windows accepts a manifest event that nothing listens for, for example because the channel is disabled: `ManifestEventWriteResult.HasListener` is false and `Write-EVXEvent` warns.
+- Fix `ResolvedManifestEventWriter.Write` for variables declared as `Dictionary<string, object?>`, which were read as a typed payload and rejected.
+
+## 4.2.3
+
+- The HTML report now leads with the problems it found, their impact, evidence, likely cause and next steps. Repeated events are one problem, and every event stays in a filterable table.
+- Reports show who changed which users, groups, computers, Group Policy objects and OUs with the value before and after, where accounts were locked out, sign-ins and their results, Kerberos service tickets with outdated encryption, who looked up group members, restarts with their downtime, and how long administrative access lasted.
+- The email explains the first problems and lists the others by title instead of repeating event rows.
+- Add `EventReportAnalyzer`, which returns the same problems and activity as objects.
+- Explain more sign-in failure codes, read the calling process of group membership lookups, and keep the requested period in Group Policy audit reports.
+- Read the old and new location of moved users, computers, groups, OUs and other objects in every Windows language, not only English.
+- Read changes to universal security groups (event 4755) in `ADGroupChange`. Collector subscriptions built from it now request this event too. Update scheduled `evx` collectors before you apply the new subscription: an older one skips these events and doesn't go back for them.
+- **Breaking:** remove `EventReportHtmlOptions`, `Show-EVXEvent -DrawerPlacement` and `evx report --drawer-placement`. Details now open in a drawer at the side on every screen.
+- **Breaking:** `EventReportEmailRenderer.RenderAsync` takes `maximumProblems` (3) instead of `maximumRows`, and `evx report --email-rows` is now `--email-problems`.
+
+## 4.2.1
+
+- Read BitLocker suspensions from Management event 773 and key protector changes from the BitLocker API provider, rather than unrelated encryption, privilege-use or DPAPI events. Preserve volume and protector identity.
+- Read Windows Update failures from the System log, retaining the update title and error code for Store apps as well as KB updates.
+- Qualify Windows, directory, LDAP, SMB, DFSR and IIS sources by their providers. Correct Hyper-V lifecycle channels and the virtual-machine turn-off event, and accept Application-log Group Policy preference providers.
+- Parse classic DFSR insertion fields, namespaced task registration metadata, Defender configuration paths and native IIS binding fields. Keep certificate request receipt separate from issuance, preserve request text and hexadecimal serial numbers, and keep automatic log backup separate from clearing.
+- Remove rule-routing properties from field discovery and reports. Use numeric severity for report states, display known-zone event times in UTC, preserve complete messages in record details and show error/warning counts in overview cards.
+- Keep the existing DHCP lease, SQL database creation, promiscuous-mode, Hyper-V checkpoint creation and AD Connect run-profile identifiers, while marking their invalid native sources unavailable. Discovery exposes the reason; queries and composites fail clearly, and readiness reports the source contract failure before querying machines.
+- Preserve detection-pack inspection and stored-history replay when native sources are unavailable or their event IDs change. Require explicit retained-type coverage in historical impact previews, mark unassessed readiness checks as skipped, and honor host-registered source replacements. Reject unsupported native selections before checkpoint probes or predicate explanation.
+- Use finding severity for detection overview cards and activity, normalize event timestamps consistently for metrics and ordering, and recover missing IIS bindings independently of a known site ID.
+- Update the endpoint-protection pack to 1.0.1: withdraw the invalid promiscuous-mode detection and describe packet-monitor driver service activity accurately. Preserve native log names and useful fallback actions in log-clearing/full reports.
+- Extend redacted capture and native-schema regression coverage and the strict .NET 8 and .NET 10 Native AOT smoke.
+
+## 4.2.0
+
+- Add provider-qualified workstation health rules for application crashes and hangs, service failures, disk and NTFS errors, NVMe resets, WHEA errors, display-driver recovery, and boot/shutdown performance.
+- Preserve unnamed insertion-string positions after empty XML data entries, so classic application hang details remain correctly aligned.
+- Exercise captured health events, typed query projections and observation JSON in the strict .NET 8 and .NET 10 Native AOT smoke.
+- Patch the private URI dependency graph and validate module-only releases without requiring standalone CLI archives.
+
+## 4.1.0
+
+- Make the modern .NET 8 and .NET 10 library targets trim and Native AOT compatible, including Detection, Evtx, Reporting and Storage. Enable strict analyzers and native consumer checks.
+- Preserve typed rule members and use static built-in factories, interpreted accessors and source-generated JSON contracts. Add generated-contract entry points for caller-owned observation, evidence and stored values, while retaining annotated general reflection APIs.
+- Exercise crash/stability reading, predicates, reporting, SQLite storage, evidence bundles, Sigma and EVTX templates in the native smoke for both modern targets.
+- Include #159's Windows crash parsing fixes. Shutdown timestamps accept invisible direction marks, and WER bugchecks split the packed code and four parameters while preserving the dump path and report identifier.
+- Include #160's patched Native AOT compiler baseline and locked restore coverage.
